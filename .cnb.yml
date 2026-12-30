@@ -1,0 +1,17 @@
+# CNB 云原生构建流水线：main 推送后同步到 GitHub 镜像（目标分支 master）
+main:
+  push:
+    - name: sync-to-github
+      imports:
+        - https://cnb.cool/h1s97x/secret-env/-/blob/main/env.yml
+      stages:
+        - name: sync to github
+          image: tencentcom/git-sync
+          settings:
+            target_url: https://github.com/h1s97x/seaweedfs.git
+            auth_type: https
+            username: ${GITHUB_USERNAME}
+            password: ${GITHUB_TOKEN}
+            branch: master
+            push_tags: true
+            sync_mode: rebase
