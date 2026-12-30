@@ -1,17 +1,19 @@
 # CNB 云原生构建流水线：main 推送后同步到 GitHub 镜像（目标分支 master）
+# 说明：官方 tencentcom/git-sync 的 rebase/push 模式要求源与目标分支同名，
+# 这里 CNB 为 main、GitHub 为 master，改用 fast-forward 推送（不 force）。
 main:
   push:
     - name: sync-to-github
       imports:
         - https://cnb.cool/h1s97x/secret-env/-/blob/main/env.yml
       stages:
-        - name: sync to github
+        - name: sync to github master
           image: tencentcom/git-sync
-          settings:
-            target_url: https://github.com/h1s97x/seaweedfs.git
-            auth_type: https
-            username: ${GITHUB_USERNAME}
-            password: ${GITHUB_TOKEN}
-            branch: master
-            push_tags: true
-            sync_mode: rebase
+          script: |
+            set -e
+            command -v git || echo "git missing"
+            git config --global credential.helper store
+            printf 'https://%s:%s@github.com\n' "$GITHUB_USERNAME" "$GITHUB_TOKEN" > "$HOME/.git-credentials"
+            chmod 600 "$HOME/.git-credentials"
+            if [ -f .git/shallow ]; then git fetch --unshallow origin || true; fi
+            git push https://github.com/h1s97x/seaweedfs.git "HEAD:refs/heads/master"
